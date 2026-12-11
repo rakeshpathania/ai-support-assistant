@@ -1,0 +1,56 @@
+# Local stack: Postgres with pgvector, a one-off migrate + seed, and the API.
+# Runs fully offline by default (mock LLM + local embeddings). To use Claude and
+# Voyage, put the keys in a .env file (see .env.example) and set the providers.
+name: ai-support-assistant
+
+x-app-env: &app-env
+  DATABASE_URL: postgres://app:app@postgres:5432/support
+  API_KEYS: ${API_KEYS:-dev-key-1}
+  LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-opus-5-5}
+  LLM_EFFORT: ${LLM_EFFORT:-medium}
+  EMBEDDINGS_PROVIDER: ${EMBEDDINGS_PROVIDER:-local}
+  VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: support
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d support"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    build: .
+    command: ["node", "dist/database/migrate.js"]
+    environment: *app-env
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  seed:
+    build: .
+    command: ["node", "dist/seed.js"]
+    environment: *app-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  api:
+    build: .
+    environment: *app-env
+    ports: ["3000:3000"]
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health || exit 1"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  pgdata:

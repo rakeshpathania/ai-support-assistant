@@ -1,0 +1,50 @@
+{
+  "name": "ai-support-assistant",
+  "version": "1.0.0",
+  "description": "RAG customer-support assistant: NestJS, PostgreSQL + pgvector hybrid search, Claude with streaming answers and tool calls",
+  "private": true,
+  "license": "MIT",
+  "author": "Rakesh Pathania",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node -e \"require('fs').cpSync('src/database/migrations','dist/database/migrations',{recursive:true})\"",
+    "start": "node dist/main.js",
+    "dev": "ts-node src/main.ts",
+    "migrate": "node dist/database/migrate.js",
+    "migrate:dev": "ts-node src/database/migrate.ts",
+    "seed": "node dist/seed.js",
+    "seed:dev": "ts-node src/seed.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "jest --config jest.config.js",
+    "test:e2e": "jest --config jest.e2e.config.js --runInBand",
+    "eval:retrieval": "ts-node evals/retrieval-eval.ts",
+    "eval:answers": "ts-node evals/answer-eval.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.2",
+    "pg": "^8.16.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "^11.1.0",
+    "@types/express": "^5.0.3",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.15.0",
+    "@types/pg": "^8.15.0",
+    "@types/supertest": "^6.0.3",
+    "jest": "^30.0.0",
+    "supertest": "^7.1.0",
+    "ts-jest": "^29.4.0",
+    "ts-node": "^10.9.2",
+    "typescript": "~5.9.0"
+  }
+}
