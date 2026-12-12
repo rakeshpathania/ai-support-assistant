@@ -1,0 +1,28 @@
+# Render Blueprint for a free live demo: one web service. Postgres (with pgvector)
+# comes from Neon's free plan. See "Deploy your own demo" in the README.
+services:
+  - type: web
+    name: ai-support-assistant
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./Dockerfile
+    # Free instances have no pre-deploy step, so migrations and the help center seed
+    # run before the API starts. Both are idempotent (unchanged articles are skipped).
+    dockerCommand: sh -c "node dist/database/migrate.js && node dist/seed.js && node dist/main.js"
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false # Neon connection string (direct, not pooled), with ?sslmode=require
+      - key: DEMO_API_KEY
+        value: demo-public-key # used by the demo page; anyone can use it
+      - key: API_KEYS
+        value: demo-public-key
+      - key: DEMO_MODE
+        value: "true" # visitors can't add or delete help center articles
+      # "mock" answers without an API key. Set "anthropic" and ANTHROPIC_API_KEY to use Claude.
+      - key: LLM_PROVIDER
+        value: mock
+      - key: EMBEDDINGS_PROVIDER
+        value: local

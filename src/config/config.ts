@@ -21,6 +21,8 @@ export interface AppConfig {
   };
   chunking: { maxChars: number; overlapChars: number };
   retrieval: { topK: number; candidates: number };
+  /** Public demo: the help center can't be changed through the API. */
+  demoMode: boolean;
 }
 
 /** The pgvector column is declared as vector(1024) in the first migration. */
@@ -76,6 +78,7 @@ export function loadConfig(): AppConfig {
       topK: int('RETRIEVAL_TOP_K', 5, 1),
       candidates: int('RETRIEVAL_CANDIDATES', 20, 1),
     },
+    demoMode: process.env.DEMO_MODE === 'true',
   };
   if (config.chunking.overlapChars >= config.chunking.maxChars) {
     throw new Error('CHUNK_OVERLAP_CHARS must be smaller than CHUNK_MAX_CHARS');

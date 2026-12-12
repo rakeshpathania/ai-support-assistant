@@ -9,5 +9,6 @@ export function testConfig(overrides: Partial<AppConfig['llm']> = {}): AppConfig
     embeddings: { provider: 'local', model: 'voyage-3.5', dimensions: 1024, batchSize: 8 },
     chunking: { maxChars: 800, overlapChars: 120 },
     retrieval: { topK: 5, candidates: 20 },
+    demoMode: false,
   };
 }

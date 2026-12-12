@@ -8,6 +8,12 @@ Built with NestJS, PostgreSQL 16 + pgvector, and Claude (`claude-opus-5-5`) thro
 
 The help-center content is a fictional company, "Acme Cloud", in `seed-data/kb/`.
 
+## Live demo
+
+**Link coming soon.** Once it's deployed, the demo URL opens a chat box where you can ask the assistant questions as one of two demo customers, plus copy-paste `curl` examples. The public demo key is `demo-public-key`.
+
+The demo runs in demo mode: a built-in stand-in model picks a tool and quotes the help center, so it uses the same tool loop, streaming and citations as the Claude integration without an API key. Visitors can't change the help center (`DEMO_MODE=true`). It runs on free hosting, so it sleeps when idle and the first request can take up to a minute.
+
 ## What it does
 
 ```
@@ -142,6 +148,7 @@ npm run dev
 | `GET` | `/kb/documents` | Documents with chunk counts |
 | `DELETE` | `/kb/documents/:id` | Removes a document and its chunks |
 | `GET` | `/kb/search?q=&k=` | Debug view of hybrid retrieval |
+| `GET` | `/` | Demo page with a chat box and examples, no auth |
 | `GET` | `/health` | Database check, no auth |
 
 `error` events carry a `code`: `refused`, `truncated`, `too_many_tool_calls`, `conflict`, `upstream_error` or `aborted`.
@@ -173,6 +180,16 @@ CI runs this on every push.
 
 `npm run eval:answers` sends each golden question through the real chat loop and checks that the model searched before answering, cited a passage, and stated the key facts. With `EVAL_JUDGE=1`, a second Claude call (structured JSON output) checks that every claim in the answer is supported by the retrieved passages. It calls the paid API, so it is not part of CI.
 
+## Deploy your own demo
+
+The repo includes a [Render Blueprint](render.yaml) for a free deployment: one web service on Render and a free Postgres database on [Neon](https://neon.com), which supports pgvector.
+
+1. On Neon, create a project (region AWS US East to match the Blueprint). Copy its connection string with **connection pooling turned off**; the migration runner holds a session-level advisory lock, which a transaction pooler can't keep.
+2. On Render, choose **New > Blueprint**, connect this repository and paste the Neon string as `DATABASE_URL` when asked.
+3. On each start, Render runs the migrations (which enable pgvector), seeds the help center and the demo orders (unchanged articles are skipped), then starts the API.
+
+The Blueprint uses the stand-in model and local embeddings, so it needs no paid keys. To use Claude, set `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` in the Render dashboard. A public demo with a real key costs money per question, so put a spending limit on the key first.
+
 ## Configuration
 
 See `.env.example` for every variable. The main ones:
@@ -186,6 +203,8 @@ See `.env.example` for every variable. The main ones:
 | `EMBEDDINGS_PROVIDER` | `local` | `voyage` for real embeddings |
 | `CHUNK_MAX_CHARS` / `CHUNK_OVERLAP_CHARS` | `800` / `120` | |
 | `RETRIEVAL_TOP_K` / `RETRIEVAL_CANDIDATES` | `5` / `20` | Passages returned / candidates per retriever before fusion |
+| `DEMO_MODE` | `false` | `true` refuses changes to the help center (`403`), for a public demo |
+| `DEMO_API_KEY` | unset | Key the demo page's chat box sends; must also be in `API_KEYS` |
 
 ## Project layout
 

@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, NotFoundException, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiKeyGuard } from '../common/api-key.guard';
+import { DemoReadOnlyGuard } from '../common/demo-read-only.guard';
 import { IngestDocumentDto } from './dto/ingest-document.dto';
 import { SearchQueryDto } from './dto/search-query.dto';
 import { KbService } from './kb.service';
@@ -10,6 +11,7 @@ export class KbController {
   constructor(private readonly kb: KbService) {}
 
   @Post('documents')
+  @UseGuards(DemoReadOnlyGuard)
   @HttpCode(200)
   ingest(@Body() dto: IngestDocumentDto) {
     return this.kb.ingest(dto);
@@ -21,6 +23,7 @@ export class KbController {
   }
 
   @Delete('documents/:id')
+  @UseGuards(DemoReadOnlyGuard)
   @HttpCode(204)
   async remove(@Param('id', new ParseUUIDPipe()) id: string): Promise<void> {
     if (!(await this.kb.deleteDocument(id))) throw new NotFoundException();
